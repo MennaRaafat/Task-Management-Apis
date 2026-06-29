@@ -8,19 +8,33 @@ use App\Repositories\Interfaces\TaskRepositoryInterface;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\DB;
+use App\Http\Resources\TaskResource;
 
 class TaskService
 {
     public function __construct(private TaskRepositoryInterface $repository) {}
 
-    public function list(array $filters) : LengthAwarePaginator
+    public function list(array $filters): array
     {
-        $key = $this->cacheKey($filters);
-
-        return Cache::tags(['tasks'])->remember(
-            $key,
+        return Cache::tags($this->cacheTags())->remember(
+            $this->cacheKey($filters),
             now()->addMinutes(5),
-            fn () => $this->repository->paginate($filters)
+            function () use ($filters) {
+
+                $tasks = $this->repository->paginate($filters);
+
+                return [
+                    'data' => TaskResource::collection($tasks->items())->resolve(),
+                    'meta' => [
+                        'current_page' => $tasks->currentPage(),
+                        'last_page' => $tasks->lastPage(),
+                        'per_page' => $tasks->perPage(),
+                        'total' => $tasks->total(),
+                        'from' => $tasks->firstItem(),
+                        'to' => $tasks->lastItem(),
+                    ],
+                ];
+            }
         );
     }
 
@@ -34,7 +48,7 @@ class TaskService
             return $this->repository->create($data);
         });
 
-        Cache::tags(['tasks'])->flush();
+        $this->clearTaskCache();
 
         LogTaskCreated::dispatch($task)->afterCommit();
 
@@ -45,24 +59,41 @@ class TaskService
     {
         $task = $this->repository->update($task, $data);
 
-        Cache::tags(['tasks'])->flush();
+        $this->clearTaskCache();
 
         return $task;
     }
 
     public function delete(Task $task): bool
     {
-        Cache::tags(['tasks'])->flush();
+        $this->clearTaskCache();
 
         return $this->repository->delete($task);
+    }
+
+    private function clearTaskCache(): void
+    {
+        Cache::tags($this->cacheTags())->flush();
+    }
+
+    private function cacheTags(): array
+    {
+        return [
+            'tasks',
+            'tenant:' . auth()->user()->tenant_id,
+        ];
     }
 
     private function cacheKey(array $filters): string
     {
         return sprintf(
-            "user:%d:%s",
-            auth()->id(),
-            md5(json_encode($filters))
+            'tenant:%d:%s',
+            auth()->user()->tenant_id,
+            md5(json_encode([
+                'status'   => $filters['status'] ?? null,
+                'search'   => $filters['search'] ?? null,
+                'page'     => request()->integer('page', 1),
+            ]))
         );
     }
 }

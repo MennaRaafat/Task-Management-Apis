@@ -23,11 +23,11 @@ class TaskResource extends JsonResource
 
             'status' => $this->status,
 
-            'due_date' => $this->due_date,
+            'due_date' => $this->due_date?->toISOString(),
 
-            'created_at' => $this->created_at,
-
-            'updated_at' => $this->updated_at,
+            'created_at' => $this->created_at?->toISOString(),
+            
+            'updated_at' => $this->updated_at?->toISOString(),
 
             'user' => [
                 'id' => $this->user->id,

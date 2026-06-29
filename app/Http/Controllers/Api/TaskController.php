@@ -29,13 +29,12 @@ class TaskController extends Controller
             'search',
         ]);
 
-        $tasks = $this->taskService->list($request->validated());
+        $result = $this->taskService->list($request->validated());
 
-        return TaskResource::collection($tasks)
-            ->additional([
-                'success' => true,
-                'message' => 'Tasks retrieved successfully.',
-            ]);
+        return ApiResponse::success(
+            $result,
+            'Tasks retrieved successfully.'
+        );
     }
 
 
