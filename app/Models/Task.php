@@ -11,15 +11,6 @@ class Task extends Model
     protected static function booted()
     {
         static::addGlobalScope(new TenantScope);
-
-        static::creating(function ($task) {
-            $task->tenant_id = auth()->id()
-                ? auth()->user()->tenant_id
-                : $task->tenant_id;
-
-            $task->user_id = auth()->id()
-                ?: $task->user_id;
-        });
     }
 
     protected $fillable = [
