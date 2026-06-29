@@ -17,7 +17,6 @@ A multi-tenant Task Management REST API built with Laravel.
 - Service Layer
 - API Resources
 - Form Request Validation
-- Authorization using Laravel Policies
 - Global API Exception Handling
 - Database Transactions
 
@@ -148,23 +147,6 @@ PUT /api/tasks/{id}
 
 ```
 DELETE /api/tasks/{id}
-```
-
----
-
-## Authorization
-
-Task access is protected using Laravel Policies.
-
-A user can only access tasks that belong to their tenant.
-
-Unauthorized operations return
-
-```json
-{
-    "success": false,
-    "message": "Forbidden."
-}
 ```
 
 ---
@@ -365,7 +347,6 @@ app
 │   └── Resources
 ├── Jobs
 ├── Models
-├── Policies
 ├── Repositories
 ├── Services
 ```
@@ -377,7 +358,6 @@ app
 - Repository Pattern separates data access from business logic.
 - Service Layer centralizes business rules.
 - Redis is used for caching task listings.
-- Laravel Policies enforce tenant-based authorization.
 - Queue jobs handle asynchronous logging.
 - Database transactions ensure consistency for critical operations.
 - API Resources provide consistent serialization.
